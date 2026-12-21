@@ -486,7 +486,9 @@ static FreezeData	SnapFX[] =
 // stops reading before it, and an older state has none.
 static FreezeData	SnapFXTiming[] =
 {
-	INT_ENTRY(12, vCacheMask)
+	INT_ENTRY(12, vCacheMask),
+	INT_ENTRY(12, vCelHoldLines),
+	INT_ENTRY(12, vPrevCel)
 };
 
 #undef STRUCT
@@ -1635,11 +1637,16 @@ int S9xUnfreezeFromStream (STREAM stream)
 
 			// A state without the RFX block does not say which cache lines the
 			// GSU has been charged a fill for: none has, as after the cache is
-			// flushed.
+			// flushed. Nor does it say whether a cel was being held back: none
+			// was, and the cel the state holds has been seen already.
 			if (local_fx_timing)
 				UnfreezeStructFromCopy(&GSU, SnapFXTiming, COUNT(SnapFXTiming), local_fx_timing, version);
 			else
+			{
 				GSU.vCacheMask = 0;
+				GSU.vCelHoldLines = 0;
+				GSU.vPrevCel = (Timings.GSUCelDelay > 0) ? GSU.pvRam[0xEBC0] : 0;
+			}
 		}
 
 		if (local_sa1)

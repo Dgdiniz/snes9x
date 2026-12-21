@@ -185,26 +185,24 @@ void S9xSuperFXExec (void)
 	// behavior (verified frame-by-frame against Mesen).
 	if (Timings.GSUCelDelay > 0)
 	{
-		static int32	holdLines = 0;
-		static uint8	prevCel = 0;
 		uint8			*cel = &GSU.pvRam[0xEBC0];
 
-		if (holdLines > 0)
+		if (GSU.vCelHoldLines > 0)
 		{
 			if (*cel != 0)  // capture any republish during the hold
-				prevCel = *cel;
+				GSU.vPrevCel = *cel;
 			*cel = 0;
-			if (--holdLines == 0)
-				*cel = prevCel;
+			if (--GSU.vCelHoldLines == 0)
+				*cel = GSU.vPrevCel;
 		}
-		else if (prevCel == 0 && *cel != 0)
+		else if (GSU.vPrevCel == 0 && *cel != 0)
 		{
-			prevCel = *cel;
+			GSU.vPrevCel = *cel;
 			*cel = 0;
-			holdLines = Timings.GSUCelDelay;
+			GSU.vCelHoldLines = Timings.GSUCelDelay;
 		}
 		else
-			prevCel = *cel;
+			GSU.vPrevCel = *cel;
 	}
 }
 

@@ -215,6 +215,13 @@ struct FxRegs_s
     uint32	vCostFmult;		// fmult/lmult: (MS0 ? 3 : 7) * (CLSR ? 1 : 2)
     uint32	vCostMult;		// mult/umult:   MS0 ? 1 : 2
     uint8	bCycleMode;		// 1 = cycle budget (default), 0 = legacy
+
+    // A game whose CPU would read a cel the GSU publishes one frame early
+    // (Timings.GSUCelDelay) sees it held at 0 for that many lines after it
+    // changes from 0: the lines the hold has left, and the cel last seen,
+    // which is the one held back while the hold lasts.
+    int32	vCelHoldLines;
+    uint8	vPrevCel;
 };
 
 extern struct FxRegs_s	GSU;
