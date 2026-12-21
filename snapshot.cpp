@@ -481,6 +481,14 @@ static FreezeData	SnapFX[] =
 	INT_ENTRY(6, vSCBRDirty)
 };
 
+// Super FX fields the SFX block leaves out, in a block of their own, RFX,
+// written after every block of Snes9x's: a build that does not know it
+// stops reading before it, and an older state has none.
+static FreezeData	SnapFXTiming[] =
+{
+	INT_ENTRY(12, vCacheMask)
+};
+
 #undef STRUCT
 #define STRUCT	struct SSA1
 
@@ -1311,6 +1319,10 @@ void S9xFreezeToStream (STREAM stream)
 		}
 	}
 
+	// Last, after every block of Snes9x's (see SnapFXTiming).
+	if (Settings.SuperFX)
+		FreezeStruct(stream, "RFX", &GSU, SnapFXTiming, COUNT(SnapFXTiming));
+
 	delete [] soundsnapshot;
 }
 
@@ -1349,6 +1361,7 @@ int S9xUnfreezeFromStream (STREAM stream)
 	uint8	*local_control_data  = NULL;
 	uint8	*local_timing_data   = NULL;
 	uint8	*local_superfx       = NULL;
+	uint8	*local_fx_timing     = NULL;
 	uint8	*local_sa1           = NULL;
 	uint8	*local_sa1_registers = NULL;
 	uint8	*local_dsp1          = NULL;
@@ -1537,6 +1550,9 @@ int S9xUnfreezeFromStream (STREAM stream)
 			}
 		}
 
+		if (Settings.SuperFX)
+			UnfreezeStructCopy(stream, "RFX", &local_fx_timing, SnapFXTiming, COUNT(SnapFXTiming), version);
+
 		result = SUCCESS;
 	} while (false);
 
@@ -1616,6 +1632,14 @@ int S9xUnfreezeFromStream (STREAM stream)
 		{
 			GSU.avRegAddr = (uint8 *) &GSU.avReg;
 			UnfreezeStructFromCopy(&GSU, SnapFX, COUNT(SnapFX), local_superfx, version);
+
+			// A state without the RFX block does not say which cache lines the
+			// GSU has been charged a fill for: none has, as after the cache is
+			// flushed.
+			if (local_fx_timing)
+				UnfreezeStructFromCopy(&GSU, SnapFXTiming, COUNT(SnapFXTiming), local_fx_timing, version);
+			else
+				GSU.vCacheMask = 0;
 		}
 
 		if (local_sa1)
@@ -1840,6 +1864,7 @@ int S9xUnfreezeFromStream (STREAM stream)
 	if (local_control_data)		delete [] local_control_data;
 	if (local_timing_data)		delete [] local_timing_data;
 	if (local_superfx)			delete [] local_superfx;
+	if (local_fx_timing)		delete [] local_fx_timing;
 	if (local_sa1)				delete [] local_sa1;
 	if (local_sa1_registers)	delete [] local_sa1_registers;
 	if (local_dsp1)				delete [] local_dsp1;
