@@ -1817,8 +1817,18 @@ static void report_buttons()
     }
 }
 
+// The frontend was given the video memory's address since the last frame.
+static bool vram_given = false;
+
 void retro_run()
 {
+    // It may have written there, and a tile already decoded would be drawn as it was.
+    if (vram_given)
+    {
+        vram_given = false;
+        S9xResetPPUFast();
+    }
+
     static uint16 height = PPU.ScreenHeight;
     bool updated = false;
     if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE, &updated) && updated)
@@ -1888,6 +1898,7 @@ void* retro_get_memory_data(unsigned type)
         break;
         case RETRO_MEMORY_VIDEO_RAM:
         data = Memory.VRAM;
+        vram_given = true;
         break;
         //case RETRO_MEMORY_ROM:
         //	data = Memory.ROM;
